@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ВЖДО · Дашборд показателей ГД</title>
+<style>
+  :root{
+    --ink:#0E1B2E; --rail:#123C6E; --rail2:#2B5A98; --steel:#5B6B85; --muted:#7A8AA3;
+    --bg:#EDF1F7; --card:#FFFFFF; --line:#E1E7F0; --head:#F4F7FB;
+    --good:#2E7D5B; --warn:#C98A2B; --bad:#C0392B;
+    --mono:ui-monospace,"SF Mono",Consolas,"Cascadia Code",monospace;
+    --sans:ui-sans-serif,system-ui,"Segoe UI",Roboto,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0}
+  body{font-family:var(--sans);background:var(--bg);color:var(--ink);font-size:14px;-webkit-font-smoothing:antialiased}
+  .num{font-variant-numeric:tabular-nums;font-family:var(--mono)}
+  button{font-family:inherit;cursor:pointer}
+  a{color:inherit}
+  /* topbar */
+  .top{background:var(--rail);padding:14px 22px 0}
+  .top .ey{color:#AFC6E6;letter-spacing:.14em;font-size:11px;font-weight:600;text-transform:uppercase}
+  .top h1{color:#fff;font-size:21px;font-weight:700;margin:2px 0 0}
+  .top .meta{color:#AFC6E6;font-size:12px;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+  .pill{background:#0E3160;color:#CFE0F3;padding:4px 9px;border-radius:6px}
+  .toprow{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+  .tabs{display:flex;gap:4px;margin-top:12px}
+  .tab{display:flex;gap:7px;align-items:center;padding:9px 14px;font-weight:600;font-size:13px;border:none;border-radius:9px 9px 0 0;background:transparent;color:#CFE0F3}
+  .tab.on{background:var(--bg);color:var(--rail)}
+  .sel{font-family:var(--mono);padding:6px 10px;border:1px solid #2C558A;background:#0E3160;color:#EAF1FA;border-radius:8px;font-weight:600;font-size:12.5px}
+  .banner{background:#FBF4E6;color:var(--warn);border-bottom:1px solid var(--line);padding:8px 22px;font-size:12.5px}
+  .banner b{color:#8a5a12}
+  .wrap{padding:18px 22px 30px}
+  /* generic */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px}
+  .row{display:grid;gap:14px}
+  .fade{animation:f .45s ease both}@keyframes f{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion:reduce){.fade{animation:none}}
+  :focus-visible{outline:2px solid var(--rail2);outline-offset:2px}
+  /* hero */
+  .heroes{display:grid;grid-template-columns:repeat(auto-fill,minmax(196px,1fr));gap:12px;margin-bottom:16px}
+  .hero{padding:12px 13px;border-radius:12px;background:var(--card);border:1px solid var(--line);border-top:3px solid var(--steel)}
+  .hero .lab{color:var(--steel);font-size:11.5px;font-weight:500;line-height:1.25;min-height:30px}
+  .hero .big{font-size:23px;font-weight:700;line-height:1.1;margin-top:2px}
+  .hero .big u{font-style:normal;text-decoration:none;color:var(--muted);font-size:11px;font-weight:500;margin-left:3px}
+  .hero .sub{display:flex;justify-content:space-between;align-items:center;gap:6px;margin-top:5px}
+  .hero .sub .t{color:var(--muted);font-size:11px}
+  .delta{font-size:11.5px;font-weight:600;display:inline-flex;align-items:center;gap:2px}
+  .spark{display:block;width:100%;height:34px;margin-top:6px}
+  /* two-col */
+  .grid2{display:grid;grid-template-columns:1.7fr 1fr;gap:14px;margin-bottom:16px}
+  @media(max-width:860px){.grid2{grid-template-columns:1fr}}
+  .panel{padding:14px 16px}
+  .phead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+  .phead h2{font-size:14px;font-weight:600;margin:0}
+  .att .it{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 0;border-top:1px solid var(--line);font-size:12.5px}
+  .att .it:first-child{border-top:none}
+  .att .code{color:var(--muted);font-size:10px;text-transform:uppercase;margin-right:6px}
+  .badge{font-weight:600;padding:2px 6px;border-radius:5px;min-width:46px;text-align:center;font-family:var(--mono);font-size:11.5px}
+  /* dept tiles */
+  .tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(178px,1fr));gap:12px}
+  .tile{padding:13px;border-radius:12px;background:var(--card);border:1px solid var(--line);text-align:left;transition:border-color .15s,box-shadow .15s}
+  .tile:hover{border-color:var(--rail2);box-shadow:0 3px 12px rgba(18,60,110,.09)}
+  .tile .tc{display:inline-block;background:var(--rail);color:#fff;font-family:var(--mono);font-weight:700;font-size:11.5px;padding:2px 8px;border-radius:5px}
+  .tile .tn{font-size:12.5px;font-weight:600;margin-top:8px;line-height:1.25;min-height:32px}
+  .tile .ts{color:var(--muted);font-size:11px;margin-top:6px;display:flex;justify-content:space-between}
+  .tile .att-n{color:var(--bad);font-weight:600}
+  .expand{color:var(--rail2);font-size:11px;font-weight:600;margin-top:8px;display:flex;align-items:center;gap:3px}
+  /* tables */
+  table{border-collapse:collapse;width:100%}
+  th{color:var(--steel);font-size:11.5px;font-weight:600;border-bottom:1px solid var(--line);padding:9px 12px;text-align:left;white-space:nowrap;background:var(--head)}
+  td{padding:7px 12px;border-top:1px solid var(--line);font-size:12.5px}
+  .rt{text-align:right}.mut{color:var(--muted)}
+  .catrow td{padding:8px 14px 3px;color:var(--rail2);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-top:none}
+  .bar{height:6px;background:#EDF1F6;border-radius:4px;overflow:hidden;flex:1}
+  .bar>i{display:block;height:100%}
+  .scroll{overflow-x:auto;border:1px solid var(--line);border-radius:12px}
+  .legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:12px;font-size:11.5px;color:var(--muted)}
+  .legend span{display:flex;align-items:center;gap:6px}
+  .dot{width:10px;height:10px;border-radius:3px;display:inline-block}
+  /* entry */
+  .dbtns{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:16px}
+  .dbtn{padding:8px 13px;border-radius:9px;font-weight:600;font-size:12.5px;border:1px solid var(--line);background:#fff;color:var(--steel)}
+  .dbtn.on{background:var(--rail);color:#fff;border-color:var(--rail)}
+  .frow{display:flex;align-items:center;gap:12px;padding:7px 0;border-top:1px solid var(--line)}
+  .frow .fl{flex:1;font-size:13px}
+  .fin{width:98px;padding:7px 8px;border:1px solid var(--line);border-radius:8px;text-align:right;font-family:var(--mono);font-size:13px;background:#fff}
+  .fin.plan{background:#FAFBFD}
+  .cap{color:var(--muted);font-size:11px}
+  .btn{display:inline-flex;align-items:center;gap:7px;padding:10px 16px;border-radius:9px;font-weight:600;font-size:14px;border:none;background:var(--rail);color:#fff}
+  .btn.ghost{background:#fff;color:var(--steel);border:1px solid var(--line)}
+  .ok{color:var(--good);font-weight:600;font-size:13.5px}
+  /* modal */
+  .ovl{position:fixed;inset:0;background:rgba(14,27,46,.42);display:flex;align-items:flex-start;justify-content:center;padding:36px 16px;z-index:50;animation:f .2s ease both}
+  .modal{background:var(--card);border-radius:14px;max-width:920px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 20px 60px rgba(14,27,46,.3)}
+  .mhead{position:sticky;top:0;background:var(--head);display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+  .mx{border:none;background:#E7ECF3;color:var(--steel);width:30px;height:30px;border-radius:8px;font-size:16px;line-height:1}
+  .svg-line{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script>
+"use strict";
+/* ============================================================
+   СХЕМА ПОКАЗАТЕЛЕЙ  — правишь тут, форма и дашборд идут следом
+   goal: 'max' рост хорошо · 'min' снижение хорошо · 'info' объём
+   plan:true — ведётся План · sub:true — подстрока · hero:true — в ленту ГД
+   ============================================================ */
+function mk(id,label,unit,o){o=o||{};return{id,label,unit,hasPlan:!!o.plan,goal:o.goal||'info',dec:o.dec||0,cat:o.cat||null,sub:!!o.sub,hero:!!o.hero,period:o.period||null};}
+const SCHEMA=[
+ {code:'ДЭФ',name:'Экономика и финансы',period:'раз в месяц',owner:'Сагиндыкова · Кобенова · Оразалы',ind:[
+  mk('def_dox','Доходы — всего','млн ₸',{cat:'Доходы',plan:1,goal:'max',dec:1,hero:1}),
+  mk('def_dox_sopr','Сопровождение грузов','млн ₸',{cat:'Доходы',goal:'max',dec:1,sub:1}),
+  mk('def_dox_ohr','Охрана объектов','млн ₸',{cat:'Доходы',goal:'max',dec:1,sub:1}),
+  mk('def_dox_dosm','Досмотр','млн ₸',{cat:'Доходы',goal:'max',dec:1,sub:1}),
+  mk('def_ras','Расходы — всего','млн ₸',{cat:'Расходы',plan:1,goal:'min',dec:1}),
+  mk('def_ras_fot','ФОТ и соц. отчисления','млн ₸',{cat:'Расходы',goal:'min',dec:1,sub:1}),
+  mk('def_ras_proch','Прочие расходы','млн ₸',{cat:'Расходы',goal:'min',dec:1,sub:1}),
+  mk('def_prib','Итоговая прибыль','млн ₸',{cat:'Результат',goal:'max',dec:1,hero:1}),
+  mk('def_ebitda','EBITDA','млн ₸',{cat:'Результат',goal:'max',dec:1,hero:1}),
+  mk('def_ras1','Расход на 1 охранника в месяц','млн ₸',{cat:'Результат',goal:'min',dec:2}),
+  mk('def_capex','План капитальных вложений','млн ₸',{cat:'Капвложения',plan:1,goal:'max',dec:1}),
+  mk('def_capex_pr','Проект «…»','млн ₸',{cat:'Капвложения',goal:'max',dec:1,sub:1}),
+ ]},
+ {code:'ДБИНУ',name:'Бухгалтерский и налоговый учёт',period:'раз в месяц',owner:'Ерментаева · Зкирова',ind:[
+  mk('dbinu_vyr','Выручка — всего','тыс ₸',{cat:'Выручка',goal:'max'}),
+  mk('dbinu_vyr_ao','От предприятий АО','тыс ₸',{cat:'Выручка',goal:'max',sub:1}),
+  mk('dbinu_vyr_ktz','От структурных подразделений КТЖ','тыс ₸',{cat:'Выручка',goal:'max',sub:1}),
+  mk('dbinu_ras','Расходы — всего','тыс ₸',{cat:'Расходы',goal:'min'}),
+  mk('dbinu_ras_seb','Себестоимость','тыс ₸',{cat:'Расходы',goal:'min',sub:1}),
+  mk('dbinu_ras_oar','Общие и административные','тыс ₸',{cat:'Расходы',goal:'min',sub:1}),
+  mk('dbinu_ras_nalr','Налоги от работников','тыс ₸',{cat:'Расходы',goal:'info',sub:1}),
+  mk('dbinu_ras_nalw','Налоги от работодателя','тыс ₸',{cat:'Расходы',goal:'info',sub:1}),
+  mk('dbinu_proch','Прочие доходы','тыс ₸',{cat:'Результат',goal:'max'}),
+  mk('dbinu_prib_do','Прибыль до налогообложения','тыс ₸',{cat:'Результат',goal:'max'}),
+  mk('dbinu_kpn','КПН','тыс ₸',{cat:'Результат',goal:'info'}),
+  mk('dbinu_prib','Итоговая прибыль','тыс ₸',{cat:'Результат',goal:'max',hero:1}),
+ ]},
+ {code:'ДОВО',name:'Организация охраны',period:'ежесуточно',owner:'Пак А.В.',ind:[
+  mk('dovo_gruz_p','Грузовые поезда','поезд',{cat:'Предъявлено под охрану'}),
+  mk('dovo_gruz_v','Вагоны','вагон',{cat:'Предъявлено под охрану'}),
+  mk('dovo_cont_p','Контейнерные поезда','поезд',{cat:'Предъявлено под охрану'}),
+  mk('dovo_cont_v','Контейнерные вагоны','вагон',{cat:'Предъявлено под охрану'}),
+  mk('dovo_opas_v','Вагоны с опасными грузами','вагон',{cat:'Предъявлено под охрану'}),
+  mk('dovo_fiz_p','Поезда с физ. сопровождением','поезд',{cat:'Предъявлено под охрану'}),
+  mk('dovo_fiz_v','Вагоны с физ. сопровождением','вагон',{cat:'Организация охраны'}),
+  mk('dovo_fiz_dolya','Доля вагонов с физ. сопровождением','%',{cat:'Организация охраны',dec:1,hero:1}),
+  mk('dovo_omf_p','Поезда методом ОМФ','поезд',{cat:'Организация охраны'}),
+  mk('dovo_omf_v','Вагоны методом ОМФ','вагон',{cat:'Организация охраны'}),
+  mk('dovo_omf_dolya','Доля вагонов методом ОМФ','%',{cat:'Организация охраны',dec:1}),
+  mk('dovo_bros_p','Брошенные поезда','поезд',{cat:'Брошенные поезда',goal:'min'}),
+  mk('dovo_bros_v','Вагоны в брошенных поездах','вагон',{cat:'Брошенные поезда',goal:'min'}),
+  mk('dovo_aof','Составлено актов общей формы','акт',{cat:'Акты общей формы'}),
+  mk('dovo_aof5a','АОФ по приложению 5А','акт',{cat:'Акты общей формы'}),
+  mk('dovo_ohr_gruz','Охранников по охране грузов','чел.',{cat:'Задействованные силы'}),
+  mk('dovo_ohr_obj','Охранников по охране объектов','чел.',{cat:'Задействованные силы'}),
+  mk('dovo_ohr_mgor','Охранников МГОР / ММГОР','чел.',{cat:'Задействованные силы'}),
+  mk('dovo_mgsp_prin_p','Принято поездов на МГСП','поезд',{cat:'МГСП'}),
+  mk('dovo_mgsp_prin_v','Принято вагонов на МГСП','вагон',{cat:'МГСП'}),
+  mk('dovo_mgsp_sdan_p','Сдано поездов с МГСП','поезд',{cat:'МГСП'}),
+  mk('dovo_mgsp_sdan_v','Сдано вагонов с МГСП','вагон',{cat:'МГСП'}),
+  mk('dovo_krazh','Факты краж и хищений','случай',{cat:'Происшествия и безопасность',goal:'min',hero:1}),
+  mk('dovo_ekt','Экстренные торможения','случай',{cat:'Происшествия и безопасность',goal:'min'}),
+  mk('dovo_vnepl','Внеплановые остановки','случай',{cat:'Происшествия и безопасность',goal:'min'}),
+  mk('dovo_ns','Несчастные случаи с работниками ВЖДО','случай',{cat:'Происшествия и безопасность',goal:'min',hero:1}),
+  mk('dovo_osm_v','Осмотрено контрольных вагонов','вагон',{cat:'Контрольная работа'}),
+  mk('dovo_osm_c','Осмотрено контрольных контейнеров','контейнер',{cat:'Контрольная работа'}),
+  mk('dovo_prov','Проверок руководителями','проверка',{cat:'Контрольная работа'}),
+  mk('dovo_narush','Выявлено нарушений','нарушение',{cat:'Контрольная работа'}),
+ ]},
+ {code:'ПБ',name:'Производственная безопасность',period:'ежемесячно',owner:'Альжанова Д.А.',ind:[
+  mk('pb_ns','Несчастные случаи на производстве','ед.',{plan:1,goal:'min'}),
+  mk('pb_vuz','Внезапное ухудшение здоровья (ВУЗ)','ед.',{plan:1,goal:'min'}),
+  mk('pb_med','Предсменные медосмотры','осмотр',{plan:1,goal:'max'}),
+  mk('pb_disp','Работники на диспансерном учёте','ед.',{goal:'info',period:'ежеквартально'}),
+ ]},
+ {code:'ЦУОМ',name:'Материально-техническое обеспечение',period:'раз в год',owner:'Атаев · Аренов · Рамазанов',ind:[
+  mk('cuom_form_l','Форменная одежда летняя','компл.',{cat:'Форма и обувь',plan:1,goal:'max',period:'раз в квартал'}),
+  mk('cuom_form_z','Форменная одежда зимняя','компл.',{cat:'Форма и обувь',plan:1,goal:'max',period:'раз в квартал'}),
+  mk('cuom_form_in','Форма для внутренних постов','компл.',{cat:'Форма и обувь',plan:1,goal:'max'}),
+  mk('cuom_berc_l','Берцы летние','пара',{cat:'Форма и обувь',plan:1,goal:'max'}),
+  mk('cuom_berc_z','Берцы зимние','пара',{cat:'Форма и обувь',plan:1,goal:'max'}),
+  mk('cuom_kross','Кроссовки','пара',{cat:'Форма и обувь',plan:1,goal:'max'}),
+  mk('cuom_rem','Текущий ремонт нежилых зданий','тыс ₸',{cat:'Ремонт и строительство',plan:1,goal:'max'}),
+  mk('cuom_kap_akm','Капремонт зданий Акмолинского филиала','тыс ₸',{cat:'Ремонт и строительство',plan:1,goal:'max'}),
+  mk('cuom_str_kost','Строительство служ. здания ст. Костанай','тыс ₸',{cat:'Ремонт и строительство',plan:1,goal:'max'}),
+  mk('cuom_str_matay','Строительство служ. здания ст. Матай','тыс ₸',{cat:'Ремонт и строительство',plan:1,goal:'max'}),
+  mk('cuom_str_akt','Строительство служ. здания ст. Актогай','тыс ₸',{cat:'Ремонт и строительство',plan:1,goal:'max'}),
+  mk('cuom_auto_all','Обновление автопарка — всего','ед.',{cat:'Автопарк',plan:1,goal:'max'}),
+  mk('cuom_auto_kross','Кроссовер','ед.',{cat:'Автопарк',plan:1,goal:'max',sub:1}),
+  mk('cuom_auto_mikro','Микроавтобус','ед.',{cat:'Автопарк',plan:1,goal:'max',sub:1}),
+  mk('cuom_auto_pikap','Пикап','ед.',{cat:'Автопарк',plan:1,goal:'max',sub:1}),
+  mk('cuom_auto_furg','Фургон тентованный','ед.',{cat:'Автопарк',plan:1,goal:'max',sub:1}),
+  mk('cuom_auto_vnedo','Внедорожник','ед.',{cat:'Автопарк',plan:1,goal:'max',sub:1}),
+  mk('cuom_auto_real','Реализация имущества (авто)','ед.',{cat:'Автопарк',plan:1,goal:'max'}),
+ ]},
+ {code:'ОКД',name:'Контроль поручений и обращений',period:'еженедельно',owner:'Молдоназарова · Рахманкулова',ind:[
+  mk('okd_por_all','Протокольные поручения — всего','ед.',{cat:'Протокольные поручения'}),
+  mk('okd_por_isp','Исполнено','ед.',{cat:'Протокольные поручения',goal:'max',sub:1}),
+  mk('okd_por_work','В работе','ед.',{cat:'Протокольные поручения',sub:1}),
+  mk('okd_por_over','Просрочено','ед.',{cat:'Протокольные поручения',goal:'min',sub:1}),
+  mk('okd_obr_all','Обращения физ./юр. лиц — всего','ед.',{cat:'Обращения'}),
+  mk('okd_obr_srok','Рассмотрено в срок','ед.',{cat:'Обращения',goal:'max',sub:1}),
+  mk('okd_obr_naru','С нарушением срока','ед.',{cat:'Обращения',goal:'min',sub:1}),
+ ]},
+];
+const ALL=SCHEMA.flatMap(d=>d.ind.map(i=>Object.assign({},i,{code:d.code,dept:d.name,deptPeriod:d.period})));
+const BY_ID=Object.fromEntries(ALL.map(i=>[i.id,i]));
+const PERIODS=['2026-02','2026-03','2026-04','2026-05','2026-06','2026-07'];
+const CUR=PERIODS[PERIODS.length-1];
+const KEY='vzhdo-gd-site-v1';
+const MRU=['янв','фев','мар','апр','май','июн','июл','авг','сен','окт','ноя','дек'];
+const pshort=p=>{const a=p.split('-');return MRU[+a[1]-1]+" ’"+a[0].slice(2)};
+const pfull=p=>{const a=p.split('-');return MRU[+a[1]-1]+" "+a[0]};
+
+/* последний период — реальные значения (ПБ, ЦУОМ) + демо (ДОВО, финблок) */
+const ANCHOR={
+ pb_ns:[0,0],pb_vuz:[0,0],pb_med:[47616,47616],pb_disp:[null,708],
+ cuom_form_l:[5700,5700],cuom_form_z:[3343,1134],cuom_form_in:[344,344],cuom_berc_l:[5197,5197],cuom_berc_z:[5648,5648],cuom_kross:[111,111],
+ cuom_rem:[48066,0],cuom_kap_akm:[564429,371029],cuom_str_kost:[163909,117300],cuom_str_matay:[166262,112930],cuom_str_akt:[154085,18440],
+ cuom_auto_all:[55,0],cuom_auto_kross:[14,0],cuom_auto_mikro:[16,0],cuom_auto_pikap:[23,0],cuom_auto_furg:[1,0],cuom_auto_vnedo:[1,0],cuom_auto_real:[28,0],
+ def_dox:[1300,1275],def_dox_sopr:[null,700],def_dox_ohr:[null,420],def_dox_dosm:[null,155],
+ def_ras:[1080,1063],def_ras_fot:[null,820],def_ras_proch:[null,243],
+ def_prib:[null,172],def_ebitda:[null,236],def_ras1:[null,0.31],def_capex:[260,118],def_capex_pr:[null,118],
+ dbinu_vyr:[null,1250000],dbinu_vyr_ao:[null,300000],dbinu_vyr_ktz:[null,950000],
+ dbinu_ras:[null,1060000],dbinu_ras_seb:[null,720000],dbinu_ras_oar:[null,180000],dbinu_ras_nalr:[null,60000],dbinu_ras_nalw:[null,100000],
+ dbinu_proch:[null,25000],dbinu_prib_do:[null,215000],dbinu_kpn:[null,43000],dbinu_prib:[null,172000],
+ dovo_gruz_p:[null,420],dovo_gruz_v:[null,6800],dovo_cont_p:[null,95],dovo_cont_v:[null,3200],dovo_opas_v:[null,210],dovo_fiz_p:[null,60],
+ dovo_fiz_v:[null,1450],dovo_fiz_dolya:[null,21.3],dovo_omf_p:[null,180],dovo_omf_v:[null,5350],dovo_omf_dolya:[null,78.7],
+ dovo_bros_p:[null,3],dovo_bros_v:[null,88],dovo_aof:[null,24],dovo_aof5a:[null,11],
+ dovo_ohr_gruz:[null,340],dovo_ohr_obj:[null,512],dovo_ohr_mgor:[null,76],
+ dovo_mgsp_prin_p:[null,40],dovo_mgsp_prin_v:[null,1120],dovo_mgsp_sdan_p:[null,38],dovo_mgsp_sdan_v:[null,1080],
+ dovo_krazh:[null,2],dovo_ekt:[null,1],dovo_vnepl:[null,4],dovo_ns:[null,0],
+ dovo_osm_v:[null,133],dovo_osm_c:[null,129],dovo_prov:[null,141],dovo_narush:[null,12],
+ okd_por_all:[null,34],okd_por_isp:[null,25],okd_por_work:[null,8],okd_por_over:[null,1],
+ okd_obr_all:[null,57],okd_obr_srok:[null,51],okd_obr_naru:[null,6],
+};
+function h32(s){let h=2166136261;for(let i=0;i<s.length;i++){h^=s.charCodeAt(i);h=Math.imul(h,16777619);}return(h>>>0);}
+function buildData(){
+ const values={};
+ PERIODS.forEach((p,k)=>{
+  const v={};
+  ALL.forEach(ind=>{
+   const a=ANCHOR[ind.id]||[null,null];const plan=a[0],af=a[1];let fact;
+   if(af==null)fact=null;
+   else if(k===PERIODS.length-1)fact=af;
+   else if(af===0)fact=0;
+   else{
+    const dir=ind.goal==='max'?1:ind.goal==='min'?-1:0;const back=PERIODS.length-1-k;
+    const wob=((h32(ind.id+':'+k)%9)-4)/100;
+    let val=af*(1-0.028*dir*back+(dir===0?wob*0.6:wob));
+    fact=ind.dec===0?Math.round(val):Math.round(val*100)/100;if(fact<0)fact=0;
+   }
+   v[ind.id]={plan:plan,fact:fact};
+  });
+  values[p]=v;
+ });
+ return{values:values,demo:true};
+}
+/* ---------- state / storage ---------- */
+let DATA=(function(){try{const s=localStorage.getItem(KEY);if(s){const d=JSON.parse(s);if(d&&d.values)return d;}}catch(e){}return buildData();})();
+function save(){try{localStorage.setItem(KEY,JSON.stringify(DATA));}catch(e){}}
+const S={view:'dash',period:CUR,trend:'def_dox',dept:null,entryDept:'ДЭФ',form:{},saved:false};
+
+/* ---------- helpers ---------- */
+const val=(p,id)=>(DATA.values[p]&&DATA.values[p][id])||{plan:null,fact:null};
+const series=id=>PERIODS.map(p=>val(p,id).fact);
+const numf=s=>{if(s===''||s==null)return null;const n=parseFloat(String(s).replace(/\s/g,'').replace(',','.'));return isNaN(n)?null:n;};
+const fmt=(v,d)=>{d=d||0;return(v==null||isNaN(v))?'—':Number(v).toLocaleString('ru-RU',{minimumFractionDigits:d,maximumFractionDigits:d});};
+function calc(ind,plan,fact){
+ if(fact==null)return{pct:null,state:'empty'};
+ if(!ind.hasPlan||plan==null)return{pct:null,state:'info'};
+ let state;
+ if(plan===0)state=(fact===0)?'good':(ind.goal==='min'?'bad':'good');
+ else{const r=fact/plan;state=ind.goal==='min'?(r<=1?'good':r<=1.1?'warn':'bad'):(r>=1?'good':r>=0.9?'warn':'bad');}
+ const pct=plan===0?null:Math.round((fact/plan)*100);
+ return{pct:pct,state:state};
+}
+const SC={good:'var(--good)',warn:'var(--warn)',bad:'var(--bad)',info:'var(--steel)',empty:'var(--steel)'};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+
+/* ---------- SVG charts (собственная отрисовка, без библиотек) ---------- */
+function sparkline(vals,ind){
+ const w=118,h=34,pl=3,pr=3,pt=5,pb=5;const pts=vals.map((v,i)=>({v,i}));
+ const nn=pts.filter(p=>p.v!=null);if(nn.length<2)return '<svg class="spark" viewBox="0 0 '+w+' '+h+'"></svg>';
+ let lo=Math.min.apply(0,nn.map(p=>p.v)),hi=Math.max.apply(0,nn.map(p=>p.v));
+ const tgt=ind.hasPlan?val(CUR,ind.id).plan:null;
+ if(tgt!=null){lo=Math.min(lo,tgt);hi=Math.max(hi,tgt);}
+ if(hi===lo){hi+=1;lo-=1;}
+ const xo=i=>pl+(w-pl-pr)*(i/(vals.length-1));
+ const yo=v=>pt+(h-pt-pb)*(1-(v-lo)/(hi-lo));
+ let d='';nn.forEach((p,k)=>{d+=(k?'L':'M')+xo(p.i).toFixed(1)+' '+yo(p.v).toFixed(1)+' ';});
+ const last=nn[nn.length-1];const col=SC[ind.hero?calc(ind,tgt,last.v).state:'x']||'var(--rail)';
+ const clr=ind.goal==='min'||ind.goal==='max'?colTrend(ind,nn):'var(--rail2)';
+ let s='<svg class="spark" viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">';
+ if(tgt!=null)s+='<line x1="'+pl+'" x2="'+(w-pr)+'" y1="'+yo(tgt).toFixed(1)+'" y2="'+yo(tgt).toFixed(1)+'" stroke="#B9C4D4" stroke-dasharray="3 3" stroke-width="1"/>';
+ s+='<path class="svg-line" d="'+d+'" stroke="'+clr+'"/>';
+ s+='<circle cx="'+xo(last.i).toFixed(1)+'" cy="'+yo(last.v).toFixed(1)+'" r="2.6" fill="'+clr+'"/></svg>';
+ return s;
+}
+function colTrend(ind,nn){const a=nn[0].v,b=nn[nn.length-1].v;const up=b>=a;const good=ind.goal==='max'?up:!up;return good?'var(--good)':'var(--bad)';}
+function trendChart(ind){
+ const W=660,H=236,pl=48,pr=16,pt=16,pb=28;const vals=series(ind.id);
+ const nn=vals.map((v,i)=>({v,i})).filter(p=>p.v!=null);
+ if(nn.length<2)return '<div class="cap" style="padding:40px;text-align:center">Недостаточно данных для тренда</div>';
+ let lo=Math.min.apply(0,nn.map(p=>p.v)),hi=Math.max.apply(0,nn.map(p=>p.v));
+ const tgt=ind.hasPlan?val(CUR,ind.id).plan:null;if(tgt!=null){lo=Math.min(lo,tgt);hi=Math.max(hi,tgt);}
+ const pad=(hi-lo)*0.12||1;lo=lo-pad;hi=hi+pad;if(ind.goal!=='min'&&lo>0&&lo<hi*0.4)lo=0;
+ const xo=i=>pl+(W-pl-pr)*(i/(vals.length-1));
+ const yo=v=>pt+(H-pt-pb)*(1-(v-lo)/(hi-lo));
+ let g='';for(let t=0;t<=3;t++){const yv=lo+(hi-lo)*t/3;const y=yo(yv).toFixed(1);
+  g+='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--line)"/>';
+  g+='<text x="'+(pl-8)+'" y="'+(+y+4)+'" text-anchor="end" font-size="10.5" fill="var(--muted)" font-family="var(--mono)">'+fmt(yv,ind.dec>1?1:0)+'</text>';}
+ let xl='';vals.forEach((v,i)=>{xl+='<text x="'+xo(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="middle" font-size="10.5" fill="var(--muted)">'+pshort(PERIODS[i])+'</text>';});
+ let d='',ar='';nn.forEach((p,k)=>{const x=xo(p.i).toFixed(1),y=yo(p.v).toFixed(1);d+=(k?'L':'M')+x+' '+y+' ';});
+ ar='M'+xo(nn[0].i).toFixed(1)+' '+(H-pb)+' '+nn.map(p=>'L'+xo(p.i).toFixed(1)+' '+yo(p.v).toFixed(1)).join(' ')+' L'+xo(nn[nn.length-1].i).toFixed(1)+' '+(H-pb)+' Z';
+ let dots=nn.map(p=>'<circle cx="'+xo(p.i).toFixed(1)+'" cy="'+yo(p.v).toFixed(1)+'" r="3" fill="var(--rail)"/>').join('');
+ let tl='';if(tgt!=null){const y=yo(tgt).toFixed(1);tl='<line x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y+'" y2="'+y+'" stroke="var(--warn)" stroke-dasharray="5 4"/><text x="'+(W-pr)+'" y="'+(+y-4)+'" text-anchor="end" font-size="10" fill="var(--warn)">план '+fmt(tgt,ind.dec)+'</text>';}
+ return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto" preserveAspectRatio="xMidYMid meet">'
+  +g+xl
+  +'<path d="'+ar+'" fill="rgba(18,60,110,.07)"/>'
+  +'<path class="svg-line" d="'+d+'" stroke="var(--rail)"/>'+dots+tl+'</svg>';
+}
+
+/* ---------- views ---------- */
+function header(){
+ return '<div class="top"><div class="toprow"><div>'
+  +'<div class="ey">ТОО «ВЖДО» · сводка для Генерального директора</div>'
+  +'<h1>Дашборд показателей</h1></div>'
+  +'<div class="meta"><span>'+SCHEMA.length+' блоков · '+ALL.length+' показателей</span>'
+  +'<span class="pill num">период: '+CUR+'</span></div></div>'
+  +'<div class="tabs">'+[['dash','Дашборд'],['entry','Ввод данных'],['table','Единая таблица']].map(t=>
+    '<button class="tab'+(S.view===t[0]?' on':'')+'" onclick="app.view(\''+t[0]+'\')">'+t[1]+'</button>').join('')+'</div></div>';
+}
+function banner(){return DATA.demo?'<div class="banner">Значения по <b>ПБ</b> и <b>ЦУОМ</b> — из ваших форм. По <b>ДОВО</b> и финблоку (ДЭФ / ДБИНУ) — демонстрационные, чтобы дашборд ожил и был виден тренд. Внесёте реальные — заменятся.</div>':'';}
+
+function dashView(){
+ const heroes=ALL.filter(i=>i.hero);
+ const idx=PERIODS.indexOf(S.period);
+ const H=heroes.map((i,k)=>{
+  const cur=val(CUR,i.id).fact,prev=idx>0?val(PERIODS[idx-1],i.id).fact:null;
+  const r=val(CUR,i.id);const c=calc(i,r.plan,r.fact);
+  let delta='';if(cur!=null&&prev!=null&&cur!==prev){const up=cur>prev;const good=i.goal==='max'?up:i.goal==='min'?!up:null;
+   const col=good==null?'var(--muted)':good?'var(--good)':'var(--bad)';
+   delta='<span class="delta" style="color:'+col+'">'+(up?'▲':'▼')+' '+fmt(Math.abs(cur-prev),i.dec)+'</span>';}
+  const sub=i.hasPlan&&r.plan!=null?'<span class="t">план '+fmt(r.plan,i.dec)+' · <b style="color:'+SC[c.state]+'">'+(c.pct!=null?c.pct+'%':'—')+'</b></span>'
+   :'<span class="t" style="text-transform:uppercase;letter-spacing:.05em">'+i.code+'</span>';
+  return '<div class="hero fade" style="animation-delay:'+(k*40)+'ms;border-top-color:'+SC[c.state]+'">'
+   +'<div class="lab">'+esc(i.label)+'</div>'
+   +'<div class="big num">'+fmt(cur,i.dec)+'<u>'+i.unit+'</u></div>'
+   +sparkline(series(i.id),i)
+   +'<div class="sub">'+sub+delta+'</div></div>';
+ }).join('');
+
+ const att=ALL.filter(i=>{const r=val(CUR,i.id);const c=calc(i,r.plan,r.fact);return c.state==='bad'||c.state==='warn';})
+  .sort((a,b)=>{const ca=calc(a,val(CUR,a.id).plan,val(CUR,a.id).fact).state,cb=calc(b,val(CUR,b.id).plan,val(CUR,b.id).fact).state;return(ca==='bad'?0:1)-(cb==='bad'?0:1);});
+ const attHtml=att.slice(0,7).map(i=>{const r=val(CUR,i.id);const c=calc(i,r.plan,r.fact);
+  return '<div class="it"><div><span class="code">'+i.code+'</span>'+esc(i.label)+'</div>'
+   +'<div class="num" style="display:flex;gap:10px;align-items:center"><span class="mut" style="font-size:11.5px">'+fmt(r.fact,i.dec)+' / '+fmt(r.plan,i.dec)+'</span>'
+   +'<span class="badge" style="color:'+SC[c.state]+';background:'+(c.state==='bad'?'#FCEEEC':'#FBF4E6')+'">'+(c.pct!=null?c.pct+'%':'—')+'</span></div></div>';}).join('');
+
+ const ti=BY_ID[S.trend];
+ const trendPanel='<div class="card panel"><div class="phead"><h2>Динамика по периодам</h2>'
+  +'<select class="sel" style="background:#fff;color:var(--rail);border-color:var(--line)" onchange="app.trend(this.value)">'
+  +ALL.map(i=>'<option value="'+i.id+'"'+(i.id===S.trend?' selected':'')+'>'+i.code+' · '+esc(i.label)+'</option>').join('')+'</select></div>'
+  +trendChart(ti)+'</div>';
+ const attPanel='<div class="card panel att"><div class="phead"><h2 style="color:var(--bad)">⚠ Требует внимания</h2><span class="cap">'+att.length+' показ.</span></div>'
+  +(att.length?attHtml:'<div class="cap" style="padding:14px 0">Отставаний от плана нет.</div>')+'</div>';
+
+ const tiles=SCHEMA.map(d=>{
+  const filled=d.ind.filter(i=>val(CUR,i.id).fact!=null).length;
+  const beh=d.ind.filter(i=>{const c=calc(i,val(CUR,i.id).plan,val(CUR,i.id).fact);return c.state==='bad'||c.state==='warn';}).length;
+  return '<button class="tile" onclick="app.open(\''+d.code+'\')"><span class="tc">'+d.code+'</span>'
+   +'<div class="tn">'+esc(d.name)+'</div>'
+   +'<div class="ts"><span>'+d.ind.length+' показ.</span>'+(beh?'<span class="att-n">'+beh+' отстаёт</span>':'<span style="color:var(--good)">в норме</span>')+'</div>'
+   +'<div class="expand">Раскрыть ▸</div></button>';
+ }).join('');
+
+ return '<div class="heroes">'+H+'</div>'
+  +'<div class="grid2">'+trendPanel+attPanel+'</div>'
+  +'<div style="font-size:11.5px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.06em;margin:2px 2px 10px">Блоки · нажмите для детализации</div>'
+  +'<div class="tiles">'+tiles+'</div>'+legend();
+}
+function legend(){const it=[['Норма / план выполнен','var(--good)'],['Близко к цели','var(--warn)'],['Отставание','var(--bad)'],['Объём (без плана)','var(--steel)']];
+ return '<div class="legend">'+it.map(x=>'<span><i class="dot" style="background:'+x[1]+'"></i>'+x[0]+'</span>').join('')+'</div>';}
+
+function deptModal(){
+ if(!S.dept)return '';
+ const d=SCHEMA.find(x=>x.code===S.dept);const cats=[...new Set(d.ind.map(i=>i.cat))];
+ const rows=cats.map(cat=>{
+  const head=cat?'<tr class="catrow"><td colspan="5">'+esc(cat)+'</td></tr>':'';
+  const body=d.ind.filter(i=>i.cat===cat).map(i=>{const r=val(CUR,i.id);const c=calc(i,r.plan,r.fact);
+   const bar=i.hasPlan&&c.pct!=null?'<div style="display:flex;align-items:center;gap:8px"><div class="bar"><i style="width:'+Math.min(100,c.pct)+'%;background:'+SC[c.state]+'"></i></div><span class="num" style="color:'+SC[c.state]+';font-size:11.5px;font-weight:600;min-width:34px;text-align:right">'+c.pct+'%</span></div>':'<span class="mut" style="font-size:11px">'+(i.hasPlan?'':'—')+'</span>';
+   return '<tr><td style="padding-left:'+(i.sub?28:12)+'px;color:'+(i.sub?'var(--steel)':'var(--ink)')+';width:38%">'+esc(i.label)+'</td>'
+    +'<td class="rt mut num" style="white-space:nowrap">'+(i.hasPlan?fmt(r.plan,i.dec):'')+'</td>'
+    +'<td class="rt num" style="font-weight:600;white-space:nowrap">'+fmt(r.fact,i.dec)+' <span class="mut" style="font-weight:400;font-size:11px">'+i.unit+'</span></td>'
+    +'<td style="width:150px">'+bar+'</td>'
+    +'<td style="width:96px">'+sparkline(series(i.id),i)+'</td></tr>';}).join('');
+  return head+body;
+ }).join('');
+ return '<div class="ovl" onclick="app.closeBg(event)"><div class="modal"><div class="mhead"><div style="display:flex;gap:10px;align-items:center">'
+  +'<span class="tc" style="background:var(--rail);color:#fff;font-family:var(--mono);font-weight:700;font-size:12px;padding:2px 8px;border-radius:5px">'+d.code+'</span>'
+  +'<div><div style="font-weight:600;font-size:15px">'+esc(d.name)+'</div><div class="cap">'+d.period+' · '+esc(d.owner)+'</div></div></div>'
+  +'<button class="mx" onclick="app.close()">✕</button></div>'
+  +'<div style="padding:6px 4px 16px"><table>'+rows+'</table></div></div></div>';
+}
+
+function entryView(){
+ const d=SCHEMA.find(x=>x.code===S.entryDept);const cats=[...new Set(d.ind.map(i=>i.cat))];
+ const btns=SCHEMA.map(x=>'<button class="dbtn'+(x.code===S.entryDept?' on':'')+'" onclick="app.entryDept(\''+x.code+'\')">'+x.code+'</button>').join('');
+ const body=cats.map(cat=>{
+  const h=cat?'<div style="color:var(--rail2);font-size:11.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;margin:14px 0 4px">'+esc(cat)+'</div>':'';
+  const rows=d.ind.filter(i=>i.cat===cat).map(i=>{
+   const f=S.form[i.id]||{};
+   const plan=i.hasPlan?'<div style="display:flex;gap:6px;align-items:center"><span class="cap">план</span><input class="fin plan" inputmode="decimal" value="'+(f.plan!=null?f.plan:'')+'" oninput="app.field(\''+i.id+'\',\'plan\',this.value)"></div>':'';
+   return '<div class="frow"><div class="fl" style="padding-left:'+(i.sub?16:0)+'px;color:'+(i.sub?'var(--steel)':'var(--ink)')+'">'+esc(i.label)+' <span class="cap">· '+i.unit+'</span></div>'
+    +plan+'<div style="display:flex;gap:6px;align-items:center"><span class="cap">факт</span><input class="fin" inputmode="decimal" value="'+(f.fact!=null?f.fact:'')+'" oninput="app.field(\''+i.id+'\',\'fact\',this.value)"></div></div>';}).join('');
+  return h+rows;
+ }).join('');
+ return '<div class="dbtns">'+btns+'</div><div class="card panel">'
+  +'<div class="phead"><div><h2>'+esc(d.name)+'</h2><div class="cap">Период актуализации: '+d.period+' · ответственный: '+esc(d.owner)+'</div></div>'
+  +'<span class="pill num" style="background:var(--head);color:var(--rail)">период '+CUR+'</span></div>'
+  +body
+  +'<div style="display:flex;gap:14px;align-items:center;margin-top:16px"><button class="btn" onclick="app.saveDept()">💾 Сохранить блок «'+d.code+'»</button>'
+  +(S.saved?'<span class="ok">✓ Записано в единую таблицу</span>':'')+'</div></div>';
+}
+
+function tableView(){
+ const rows=ALL.map((i,ri)=>{const r=val(CUR,i.id);const c=calc(i,r.plan,r.fact);
+  return '<tr><td class="num" style="color:var(--rail2);font-weight:600">'+i.code+'</td>'
+   +'<td style="padding-left:'+(i.sub?26:12)+'px;color:'+(i.sub?'var(--steel)':'var(--ink)')+'">'+esc(i.label)+'</td>'
+   +'<td class="mut">'+i.unit+'</td>'
+   +'<td class="rt mut num">'+(i.hasPlan?fmt(r.plan,i.dec):'')+'</td>'
+   +'<td class="rt num" style="font-weight:600">'+fmt(r.fact,i.dec)+'</td>'
+   +'<td class="rt num" style="color:'+SC[c.state]+';font-weight:600">'+(c.pct!=null?c.pct+'%':'')+'</td>'
+   +'<td class="rt mut" style="font-size:10.5px">'+(i.period||i.deptPeriod)+'</td></tr>';}).join('');
+ return '<div class="phead"><h2>Единая таблица — период '+CUR+'</h2><div style="display:flex;gap:8px">'
+  +'<button class="btn" onclick="app.csv()">⤓ Выгрузить CSV</button>'
+  +'<button class="btn ghost" onclick="app.reset()">↺ Сброс</button></div></div>'
+  +'<div class="scroll"><table><thead><tr><th>Блок</th><th>Показатель</th><th>Ед.</th><th class="rt">План</th><th class="rt">Факт</th><th class="rt">% вып.</th><th class="rt">Период.</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+  +'<div class="cap" style="margin-top:8px">Один период = один срез. Данные сохраняются в браузере (демо); в бою — из общей таблицы SharePoint. CSV — для Excel / загрузки в список.</div>';
+}
+
+/* ---------- render + controller ---------- */
+function render(){
+ const root=document.getElementById('root');
+ let body=S.view==='dash'?dashView():S.view==='entry'?entryView():tableView();
+ root.innerHTML=header()+banner()+'<div class="wrap">'+body+'</div>'+deptModal();
+}
+function loadForm(code){const d=SCHEMA.find(x=>x.code===code);const f={};d.ind.forEach(i=>{const r=val(CUR,i.id);f[i.id]={plan:r.plan!=null?String(r.plan).replace('.',','):'',fact:r.fact!=null?String(r.fact).replace('.',','):''};});S.form=f;}
+const app={
+ view(v){S.view=v;S.saved=false;if(v==='entry')loadForm(S.entryDept);render();},
+ trend(id){S.trend=id;render();},
+ open(code){S.dept=code;render();},
+ close(){S.dept=null;render();},
+ closeBg(e){if(e.target.classList.contains('ovl')){S.dept=null;render();}},
+ entryDept(code){S.entryDept=code;S.saved=false;loadForm(code);render();},
+ field(id,which,v){if(!S.form[id])S.form[id]={};S.form[id][which]=v;},
+ saveDept(){const d=SCHEMA.find(x=>x.code===S.entryDept);if(!DATA.values[CUR])DATA.values[CUR]={};
+  d.ind.forEach(i=>{const f=S.form[i.id]||{};DATA.values[CUR][i.id]={plan:i.hasPlan?numf(f.plan):null,fact:numf(f.fact)};});
+  DATA.demo=false;save();S.saved=true;render();},
+ reset(){DATA=buildData();save();S.saved=false;render();},
+ csv(){const head=['Блок','Категория','Показатель','Ед.','План','Факт','% вып.','Периодичность'];
+  const lines=ALL.map(i=>{const r=val(CUR,i.id);const c=calc(i,r.plan,r.fact);
+   return [i.code,i.cat||'',i.label,i.unit,r.plan==null?'':String(r.plan).replace('.',','),r.fact==null?'':String(r.fact).replace('.',','),c.pct==null?'':c.pct,i.period||i.deptPeriod];});
+  const csv='\uFEFF'+[head].concat(lines).map(r=>r.map(x=>'"'+String(x).replace(/"/g,'""')+'"').join(';')).join('\n');
+  const b=new Blob([csv],{type:'text/csv;charset=utf-8;'});const u=URL.createObjectURL(b);const a=document.createElement('a');a.href=u;a.download='dashboard_'+CUR+'.csv';a.click();URL.revokeObjectURL(u);},
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.dept){S.dept=null;render();}});
+render();
+</script>
+</body>
+</html>
